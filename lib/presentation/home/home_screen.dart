@@ -394,11 +394,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     double past = 0.0;
     for (final e in events) {
       final d = _eventStart(e);
+      final DateTime endRaw = e['endDate'] == null
+          ? d
+          : (e['endDate'] is DateTime ? e['endDate'] : DateTime.parse(e['endDate'].toString()));
+      final DateTime endDay = endRaw.isBefore(d) ? d : DateTime(endRaw.year, endRaw.month, endRaw.day);
       final deduction = (e['deduction'] ?? 0.0) as double;
       if (d.year == now.year && d.month == now.month) {
         thisMonth += deduction;
       }
-      if (!DateTime(d.year, d.month, d.day).isBefore(todayStart)) {
+      // 진행 중인 연차(마지막 날이 아직 안 지남)는 다가오는 휴가로 취급
+      if (!endDay.isBefore(todayStart)) {
         upcoming += deduction;
         upcomingEvents.add(e);
       } else if (cycleStart == null || !DateTime(d.year, d.month, d.day).isBefore(cycleStart)) {
@@ -743,9 +748,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     final eventDay = DateTime(startDate.year, startDate.month, startDate.day);
+    final DateTime endDay = endDate == null
+        ? eventDay
+        : DateTime(endDate.year, endDate.month, endDate.day);
 
-    final bool isPast = eventDay.isBefore(todayStart);
-    final bool isToday = DateUtils.isSameDay(eventDay, now);
+    // 여러 날 연차는 마지막 날이 지나야 '지난 휴가', 기간 안에 오늘이 있으면 '오늘'
+    final bool isPast = endDay.isBefore(todayStart);
+    final bool isToday = !eventDay.isAfter(todayStart) && !endDay.isBefore(todayStart);
 
     // 현재 집계 주기 밖의 휴가는 이번 연차가 아니므로 따로 표시
     final resetDate = ref.read(leaveStateProvider)?.resetDate;
