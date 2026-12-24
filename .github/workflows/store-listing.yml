@@ -1,0 +1,36 @@
+name: 스토어 등록정보 배포
+
+# store-listing/ 이 바뀐 main 푸시에서 스크린샷·그래픽 이미지(있으면 문안도)를 Play Console 에 올린다
+on:
+  push:
+    branches: [main]
+    paths: ["store-listing/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 앱 배포와 편집 세션이 겹치면 한쪽이 무효가 되므로 같은 그룹에서 차례로 돈다
+concurrency:
+  group: play-deploy
+  cancel-in-progress: false
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install --quiet google-auth requests
+
+      - name: 등록정보 올리기
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON 시크릿이 없다"; exit 1; }
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
+          python .github/scripts/play_listing.py "$RUNNER_TEMP/play.json" store-listing
