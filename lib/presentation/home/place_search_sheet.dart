@@ -101,15 +101,15 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
             Container(
               width: 40,
               height: 4,
-              decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: AppPalette.line, borderRadius: BorderRadius.circular(2)),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(24, 16, 24, 8),
               child: Row(
                 children: [
-                  Text("장소 검색", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text("장소 검색", style: TextStyle(fontFamily: AppPalette.display, fontSize: 24)),
                   Spacer(),
-                  Text("네이버 지역 검색", style: TextStyle(fontSize: 11, color: Colors.grey)),
+                  Text("네이버 지역 검색", style: TextStyle(fontSize: 11, color: AppPalette.sub)),
                 ],
               ),
             ),
@@ -123,7 +123,7 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
                 onSubmitted: _search,
                 decoration: InputDecoration(
                   hintText: "장소명, 상호, 지역을 입력하세요",
-                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                  prefixIcon: const Icon(Icons.search, color: AppPalette.sub),
                   suffixIcon: _controller.text.isEmpty
                       ? null
                       : IconButton(
@@ -154,7 +154,7 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
                   child: Text(
                     "검색 결과 없이 '${_controller.text.trim().isEmpty ? '입력한 글자' : _controller.text.trim()}' 그대로 사용",
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.grey),
+                    style: const TextStyle(color: AppPalette.sub),
                   ),
                 ),
               ),
@@ -191,19 +191,19 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
     if (_error != null) {
       return Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.redAccent)),
+        child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppPalette.accent)),
       );
     }
     if (!_searched) {
       return const Padding(
         padding: EdgeInsets.all(24),
-        child: Text("검색어를 입력하면 결과가 표시됩니다.", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+        child: Text("검색어를 입력하면 결과가 표시됩니다.", textAlign: TextAlign.center, style: TextStyle(color: AppPalette.sub)),
       );
     }
     if (_results.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(24),
-        child: Text("검색 결과가 없습니다.", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+        child: Text("검색 결과가 없습니다.", textAlign: TextAlign.center, style: TextStyle(color: AppPalette.sub)),
       );
     }
     return ListView.separated(

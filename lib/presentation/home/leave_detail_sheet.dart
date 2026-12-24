@@ -1,4 +1,5 @@
 import 'package:leavesync/core/theme/app_palette.dart';
+import 'package:leavesync/core/utils/memo_text.dart';
 import 'package:flutter/material.dart';
 
 /// 상세 사용 내역 항목을 탭했을 때 보여주는 상세 정보 시트
@@ -66,12 +67,8 @@ class _LeaveDetailSheet extends StatelessWidget {
 
     final deduction = (event['deduction'] ?? 0.0) as double;
     final String location = (event['location'] ?? '').toString().trim();
-    final String memo = (event['description'] ?? '').toString().trim();
+    final String memo = memoToPlainText((event['description'] ?? '').toString());
     final String calendarName = (event['calendarName'] ?? '').toString().trim();
-
-    final now = DateTime.now();
-    final bool isPast = DateTime(start.year, start.month, start.day)
-        .isBefore(DateTime(now.year, now.month, now.day));
 
     // 메모 등 내용이 길어도 하단 버튼이 항상 보이도록, 정보 영역만 스크롤되고 버튼은 고정
     final maxHeight = MediaQuery.of(context).size.height * 0.85;
@@ -89,40 +86,26 @@ class _LeaveDetailSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppPalette.line,
                     borderRadius: BorderRadius.circular(2)),
               ),
             ),
             const SizedBox(height: 16),
             Row(
               children: [
-                CircleAvatar(
-                  backgroundColor:
-                      isPast ? Colors.grey[300] : AppPalette.brandLight,
-                  child: Icon(Icons.beach_access,
-                      color: isPast ? Colors.grey[600] : AppPalette.brand),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     (event['title'] ?? '').toString(),
                     style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
+                        fontFamily: AppPalette.display, fontSize: 24),
                   ),
                 ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppPalette.accentLight,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    "-${_fmtNum(deduction)}개",
+                const SizedBox(width: 12),
+                Text("${_fmtNum(deduction)}개",
                     style: const TextStyle(
-                        color: AppPalette.accent, fontWeight: FontWeight.bold),
-                  ),
-                ),
+                        fontFamily: AppPalette.display,
+                        fontSize: 24,
+                        color: AppPalette.brand)),
               ],
             ),
             const SizedBox(height: 20),
@@ -133,21 +116,20 @@ class _LeaveDetailSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _row(
-                        Icons.date_range,
                         "기간",
                         dayCount > 1
                             ? "$period\n총 $dayCount일 (주말·공휴일 제외 ${_fmtNum(deduction)}개 차감)"
                             : period),
                     if (location.isNotEmpty)
-                      _row(Icons.place_outlined, "장소", location),
-                    if (memo.isNotEmpty) _row(Icons.notes, "메모", memo),
+                      _row("장소", location),
+                    if (memo.isNotEmpty) _row("메모", memo),
                     if (calendarName.isNotEmpty)
-                      _row(Icons.calendar_month, "캘린더", calendarName),
+                      _row("캘린더", calendarName),
                     if (location.isEmpty && memo.isEmpty)
                       const Padding(
-                        padding: EdgeInsets.only(top: 4, left: 32),
+                        padding: EdgeInsets.only(top: 4),
                         child: Text("장소와 메모가 없는 일정입니다.",
-                            style: TextStyle(fontSize: 12, color: Colors.grey)),
+                            style: TextStyle(fontSize: 12, color: AppPalette.sub)),
                       ),
                   ],
                 ),
@@ -181,23 +163,21 @@ class _LeaveDetailSheet extends StatelessWidget {
   String _time(DateTime d) =>
       "${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}";
 
-  Widget _row(IconData icon, String label, String value) {
+  Widget _row(String label, String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: Colors.grey),
-          const SizedBox(width: 12),
           SizedBox(
-            width: 44,
+            width: 60,
             child: Text(label,
-                style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                style: const TextStyle(color: AppPalette.sub, fontSize: 13)),
           ),
           Expanded(
             child: Text(value,
                 style: const TextStyle(
-                    fontSize: 14, height: 1.4, color: Colors.black87)),
+                    fontSize: 14, height: 1.4, color: AppPalette.ink)),
           ),
         ],
       ),

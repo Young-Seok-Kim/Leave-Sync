@@ -1,10 +1,12 @@
 import 'package:leavesync/core/theme/app_palette.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leavesync/presentation/home/add_leave_sheet.dart';
 import 'package:leavesync/presentation/home/guide_dialog.dart';
 import 'package:leavesync/presentation/home/leave_detail_sheet.dart';
+import 'package:leavesync/presentation/home/leave_tickets.dart';
 import 'package:leavesync/presentation/home/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/providers/leave_provider.dart';
@@ -145,12 +147,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     return Scaffold(
       backgroundColor: AppPalette.background,
       appBar: AppBar(
-        title: const Text("내 연차 현황", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        elevation: 0,
+        title: const Text("내 연차"),
+        // 아래 요약 면과 한 덩어리로 이어진다
+        backgroundColor: AppPalette.brand,
+        foregroundColor: Colors.white,
+        titleTextStyle: const TextStyle(fontFamily: AppPalette.display, fontSize: 24, color: Colors.white),
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings, color: Colors.grey),
+            icon: const Icon(Icons.settings_outlined),
             tooltip: "설정",
             onPressed: _openSettings,
           ),
@@ -194,12 +199,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
               // 백그라운드 로딩(새로고침/등록) 중임을 작게 표시
               if (holidayAsync.isRefreshing || _isAddingLeave)
                 const Positioned(
-                  top: 10,
-                  right: 10,
+                  top: 6,
+                  right: 20,
                   child: SizedBox(
                     width: 15,
                     height: 15,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   ),
                 ),
             ],
@@ -211,15 +216,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isAddingLeave ? null : _showAddLeaveSheet,
-        label: const Text("연차 등록", style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: -0.5)),
-        icon: const Icon(Icons.add_task),
-        backgroundColor: AppPalette.brand,
+        label: const Text("연차 등록", style: TextStyle(fontFamily: AppPalette.display, fontSize: 18)),
+        icon: const Icon(Icons.add),
+        backgroundColor: AppPalette.ink,
         foregroundColor: Colors.white,
-        elevation: 10,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(30),
-          side: BorderSide(color: Colors.white.withOpacity(0.2), width: 1),
-        ),
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }
@@ -238,9 +240,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(needLogin ? Icons.account_circle_outlined : Icons.cloud_off,
-                size: 64, color: Colors.grey[400]),
+                size: 64, color: AppPalette.sub),
             const SizedBox(height: 16),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black87, height: 1.5)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppPalette.ink, height: 1.5)),
             if (!needLogin) ...[
               const SizedBox(height: 8),
               Text(
@@ -248,7 +250,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 textAlign: TextAlign.center,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                style: const TextStyle(fontSize: 11, color: AppPalette.sub),
               ),
             ],
             const SizedBox(height: 24),
@@ -284,17 +286,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     return n.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '');
   }
 
-  /// 다음 초기화일까지 남은 일수 텍스트 (오늘이면 "오늘", 지났으면 빈 문자열)
-  String _dDayText(DateTime reset) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final target = DateTime(reset.year, reset.month, reset.day);
-    final diff = target.difference(today).inDays;
-    if (diff == 0) return "오늘";
-    if (diff < 0) return "";
-    return "D-$diff";
-  }
-
   /// 초기화일까지 남은 개월 수 (이번 달 포함, 최소 1)
   int _monthsLeft(DateTime reset) {
     final now = DateTime.now();
@@ -323,56 +314,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       onRefresh: () => ref.read(holidayListProvider.notifier).refresh(),
       child: CustomScrollView(
         slivers: [
+          SliverToBoxAdapter(child: _buildSummary(total, remaining, allEvents, events, resetDate)),
           SliverPadding(
-            padding: const EdgeInsets.all(20.0),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                _buildDashboardCard(total, remaining, resetDate),
-                const SizedBox(height: 32),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const Text("상세 사용 내역", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                    const Spacer(),
-                    if (displayRange != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.date_range, size: 14, color: Colors.grey),
-                            const SizedBox(width: 4),
-                            Text(
-                              "${_fmtDate(displayRange.start)} ~ ${_fmtDate(displayRange.end)}",
-                              style: const TextStyle(fontSize: 12, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                _buildUsageSummary(allEvents),
-                const SizedBox(height: 12),
-              ]),
-            ),
-          ),
-          events.isEmpty
-              ? const SliverToBoxAdapter(
-              child: Center(
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 40),
-                    child: Text("이 기간에 감지된 휴가 일정이 없습니다.", style: TextStyle(color: Colors.grey)),
-                  )))
-              : SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                    (context, index) => _buildEventTile(events[index]),
-                childCount: events.length,
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 4),
+            sliver: SliverToBoxAdapter(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: 12,
+                children: [
+                  const Text("휴가 내역", style: TextStyle(fontFamily: AppPalette.display, fontSize: 22)),
+                  if (displayRange != null)
+                    Text(
+                      "${_fmtDate(displayRange.start)} ~ ${_fmtDate(displayRange.end)}",
+                      style: const TextStyle(fontSize: 13, color: AppPalette.sub),
+                    ),
+                ],
               ),
             ),
           ),
+          if (events.isEmpty)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
+                child: Text(
+                  "이번 주기에 등록한 휴가가 없어요.\n아래 '연차 등록'으로 첫 휴가를 등록해 보세요.",
+                  style: TextStyle(color: AppPalette.sub, height: 1.5),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              sliver: SliverList(delegate: SliverChildListDelegate(_buildGroupedRows(events))),
+            ),
           const SliverToBoxAdapter(child: SizedBox(height: 100)),
         ],
       ),
@@ -412,50 +387,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       }
     }
 
-    Widget chip(IconData icon, String text, VoidCallback onTap) => InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 14, color: AppPalette.brand),
-                const SizedBox(width: 4),
-                Text(text, style: const TextStyle(fontSize: 12, color: Colors.black87)),
-                const SizedBox(width: 2),
-                const Icon(Icons.keyboard_arrow_down, size: 14, color: Colors.grey),
-              ],
+    // 앞의 표시는 위 쿠폰 그림의 범례다. 테두리 = 예정된 휴가, 짙은 칸 = 쓴 휴가
+    Widget chip(TicketState? mark, String text, VoidCallback onTap) => Material(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (mark != null) ...[
+                    Container(
+                      width: 14,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: mark == TicketState.used ? AppPalette.deep : null,
+                        border: mark == TicketState.planned ? Border.all(color: Colors.white, width: 1.5) : null,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(text, style: const TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w600)),
+                ],
+              ),
             ),
           ),
         );
 
     final Map<String, Widget> chips = {
       'month': chip(
-        Icons.today,
-        "${now.month}월 사용 ${_fmtNum(thisMonth)}개",
+        null,
+        "${now.month}월 ${_fmtNum(thisMonth)}개",
         () => _showMonthlySheet(DateTime(now.year, now.month), events),
       ),
       'upcoming': chip(
-        Icons.upcoming,
-        "예정 ${upcomingEvents.length}건 · ${_fmtNum(upcoming)}개",
+        TicketState.planned,
+        "예정 ${_fmtNum(upcoming)}개",
         () => _showEventListSheet("다가오는 휴가", upcomingEvents, upcoming),
       ),
       'past': chip(
-        Icons.history,
-        "지난 ${pastEvents.length}건 · ${_fmtNum(past)}개",
+        TicketState.used,
+        "지난 휴가 ${_fmtNum(past)}개",
         () => _showEventListSheet("이번 주기에 쓴 휴가", pastEvents, past),
       ),
     };
 
     // 한 줄로 가로 스크롤, 길게 눌러 끌면 순서 변경
     return SizedBox(
-      height: 36,
+      height: MediaQuery.textScalerOf(context).scale(13) + 24,
       child: ReorderableListView(
         scrollDirection: Axis.horizontal,
         buildDefaultDragHandles: false,
@@ -547,9 +530,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     VoidCallback? onNext,
   }) {
     final bool hasArrows = onPrev != null;
+    // 홈의 휴가 내역과 같은 월별 묶음, 같은 색
+    final rows = _buildGroupedRows(events);
     final countText = Text(
-      "${events.length}건 · ${_fmtNum(totalDeduction)}개",
-      style: const TextStyle(fontSize: 13, color: AppPalette.accent, fontWeight: FontWeight.bold),
+      "${events.length}번, 모두 ${_fmtNum(totalDeduction)}개",
+      style: const TextStyle(fontSize: 14, color: AppPalette.sub),
     );
     final Widget titleRow = hasArrows
         ? Row(
@@ -595,7 +580,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           Container(
             width: 40,
             height: 4,
-            decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(2)),
+            decoration: BoxDecoration(color: AppPalette.line, borderRadius: BorderRadius.circular(2)),
           ),
           const SizedBox(height: 12),
           titleRow,
@@ -608,13 +593,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       slivers: [
         SliverPersistentHeader(
           pinned: true,
-          delegate: _FixedHeaderDelegate(height: hasArrows ? 112 : 76, child: header),
+          delegate: _FixedHeaderDelegate(height: MediaQuery.textScalerOf(context).scale(hasArrows ? 58 : 34) + (hasArrows ? 54 : 46), child: header),
         ),
         if (events.isEmpty)
           const SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.all(32),
-              child: Center(child: Text("해당하는 휴가가 없습니다.", style: TextStyle(color: Colors.grey))),
+              child: Center(child: Text("해당하는 휴가가 없습니다.", style: TextStyle(color: AppPalette.sub))),
             ),
           )
         else
@@ -622,8 +607,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate(
-                (_, i) => _buildEventTile(events[i]),
-                childCount: events.length,
+                (_, i) => rows[i],
+                childCount: rows.length,
               ),
             ),
           ),
@@ -631,7 +616,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     );
   }
 
-  static const TextStyle _sheetTitleStyle = TextStyle(fontSize: 18, fontWeight: FontWeight.bold);
+  static const TextStyle _sheetTitleStyle = TextStyle(fontFamily: AppPalette.display, fontSize: 22, color: AppPalette.ink);
 
   void _showSheet(WidgetBuilder builder) {
     showModalBottomSheet<void>(
@@ -647,224 +632,232 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   }
 
 
-  Widget _buildDashboardCard(double total, double remaining, DateTime? resetDate) {
+  /// 맨 위 바다색 면: 남은 개수, 쿠폰 그림, 초기화일, 목록으로 가는 칩
+  Widget _buildSummary(
+    double total,
+    double remaining,
+    List<Map<String, dynamic>> allEvents,
+    List<Map<String, dynamic>> cycleEvents,
+    DateTime? resetDate,
+  ) {
+    const body = TextStyle(color: Colors.white, fontSize: 15, height: 1.5);
+    final reset = resetDate?.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    double used = 0, planned = 0;
+    for (final e in cycleEvents) {
+      final days = (e['deduction'] ?? 0.0) as double;
+      leaveEndDay(e).isBefore(today) ? used += days : planned += days;
+    }
+    final all = "${_fmtNum(total)}개 중";
+    final usage = used > 0 && planned > 0
+        ? "$all ${_fmtNum(used)}개를 썼고, ${_fmtNum(planned)}개는 예정이에요"
+        : used > 0
+            ? "$all ${_fmtNum(used)}개를 썼어요"
+            : planned > 0
+                ? "$all ${_fmtNum(planned)}개가 예정이에요"
+                : "${_fmtNum(total)}개를 아직 하나도 안 썼어요";
+    final daysLeft = reset == null
+        ? 0
+        : DateTime(reset.year, reset.month, reset.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+
     return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: AppPalette.brandGradient,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-              color: AppPalette.gradientEnd.withValues(alpha: 0.25),
-              blurRadius: 15,
-              offset: const Offset(0, 8)
-          )
-        ],
-      ),
+      color: AppPalette.brand,
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("사용 가능한 연차", style: TextStyle(color: Colors.white70, fontSize: 16)),
-          const SizedBox(height: 8),
-          Text(
-              "${_fmtNum(remaining)} / ${_fmtNum(total)}",
-              style: const TextStyle(color: Colors.white, fontSize: 48, fontWeight: FontWeight.bold)
-          ),
-          const SizedBox(height: 16),
-          LinearProgressIndicator(
-            value: total > 0 ? (remaining / total).clamp(0.0, 1.0) : 0,
-            backgroundColor: Colors.white24,
-            valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-            minHeight: 8,
-          ),
-          if (resetDate != null) ...[
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                const Icon(Icons.event_repeat, color: Colors.white70, size: 16),
-                const SizedBox(width: 6),
-                const Text("다음 초기화일", style: TextStyle(color: Colors.white70, fontSize: 13)),
-                const Spacer(),
-                Text(
-                  _fmtDate(resetDate.toLocal()),
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                ),
-                if (_dDayText(resetDate.toLocal()).isNotEmpty) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      _dDayText(resetDate.toLocal()),
-                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(
+              TextSpan(
+                style: const TextStyle(fontFamily: AppPalette.display, color: Colors.white, height: 1.05),
+                children: remaining > 0
+                    ? [
+                        TextSpan(text: _fmtNum(remaining), style: const TextStyle(fontSize: 80)),
+                        const TextSpan(text: " 개 남았어요", style: TextStyle(fontSize: 28)),
+                      ]
+                    : const [TextSpan(text: "연차를 다 썼어요", style: TextStyle(fontSize: 40))],
+              ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.calendar_month, color: Colors.white70, size: 16),
-                const SizedBox(width: 6),
-                const Text("월 평균 사용 가능", style: TextStyle(color: Colors.white70, fontSize: 13)),
-                const Spacer(),
-                Text(
-                  "${_fmtNum(_monthlyAverage(remaining, resetDate.toLocal()))}개",
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  "(${_monthsLeft(resetDate.toLocal())}개월 남음)",
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
-                ),
-              ],
+          ),
+          Text(usage, style: body),
+          const SizedBox(height: 14),
+          LeaveTickets(
+            total: total,
+            events: cycleEvents,
+            semanticsLabel: "연차 ${_fmtNum(total)}개 중 ${_fmtNum(remaining)}개 남음",
+            onTapEvent: _showDetail,
+          ),
+          if (reset != null) ...[
+            const SizedBox(height: 14),
+            Text(
+              daysLeft > 0
+                  ? "${reset.year}년 ${reset.month}월 ${reset.day}일에 초기화돼요. $daysLeft일 남았어요."
+                  : "오늘까지 쓸 수 있어요. 내일 초기화돼요.",
+              style: body.copyWith(fontWeight: FontWeight.w600),
             ),
+            if (remaining > 0)
+              Text(
+                "한 달에 ${_fmtNum(_monthlyAverage(remaining, reset))}개꼴로 쓸 수 있어요 (이번 달 포함 ${_monthsLeft(reset)}개월)",
+                style: body,
+              ),
           ],
+          const SizedBox(height: 14),
+          _buildUsageSummary(allEvents),
         ],
       ),
     );
   }
 
-  Widget _buildEventTile(Map<String, dynamic> event) {
-    final dynamic endDateValue = event['endDate'];
+  void _showDetail(Map<String, dynamic> event) => showLeaveDetailSheet(
+        context,
+        event: event,
+        onOpenCalendar: () => _openEventInGoogleCalendar(event['id']),
+      );
 
-    final DateTime startDate = _eventStart(event);
-
-    DateTime? endDate;
-    if (endDateValue != null) {
-      endDate = endDateValue is DateTime
-          ? endDateValue
-          : DateTime.parse(endDateValue.toString());
+  /// 휴가 내역을 시작한 달별로 묶는다. 늦은 달이 위에 오고, 달마다 쓴 개수를 함께 적는다
+  List<Widget> _buildGroupedRows(List<Map<String, dynamic>> events) {
+    final sorted = [...events]..sort((a, b) => _eventStart(b).compareTo(_eventStart(a)));
+    final months = <DateTime, List<Map<String, dynamic>>>{};
+    for (final e in sorted) {
+      final d = _eventStart(e);
+      months.putIfAbsent(DateTime(d.year, d.month), () => []).add(e);
     }
-
-    // ★ 방어 코드: 보정 로직 때문에 종료일이 시작일보다 전으로 갔다면 시작일과 같게 맞춤
-    if (endDate != null && endDate.isBefore(startDate)) {
-      endDate = startDate;
-    }
-
+    // 휴가가 모두 지나간 달은 제목도 회색으로 가라앉힌다
     final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
-    final eventDay = DateTime(startDate.year, startDate.month, startDate.day);
-    final DateTime endDay = endDate == null
-        ? eventDay
-        : DateTime(endDate.year, endDate.month, endDate.day);
+    final today = DateTime(now.year, now.month, now.day);
+    bool isOver(List<Map<String, dynamic>> list) => list.every((e) => leaveEndDay(e).isBefore(today));
+    return [
+      for (final MapEntry(key: month, value: list) in months.entries) ...[
+        Container(
+          margin: const EdgeInsets.only(top: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: isOver(list) ? AppPalette.pastHeading : AppPalette.brandLight,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text("${month.year}년 ${month.month}월",
+                    style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: isOver(list) ? AppPalette.pastHeadingText : AppPalette.ink)),
+              ),
+              Text(
+                "모두 ${_fmtNum(list.fold<double>(0.0, (sum, e) => sum + (e['deduction'] ?? 0.0)))}개",
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isOver(list) ? AppPalette.pastHeadingText : AppPalette.ink),
+              ),
+            ],
+          ),
+        ),
+        ...list.map(_buildEventTile),
+      ],
+    ];
+  }
+
+  /// 휴가 한 줄. 왼쪽에 날짜, 오른쪽에 쓴 개수
+  Widget _buildEventTile(Map<String, dynamic> event) {
+    final start = _eventStart(event);
+    final startDay = DateTime(start.year, start.month, start.day);
+    final endDay = leaveEndDay(event);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
 
     // 여러 날 연차는 마지막 날이 지나야 '지난 휴가', 기간 안에 오늘이 있으면 '오늘'
-    final bool isPast = endDay.isBefore(todayStart);
-    final bool isToday = !eventDay.isAfter(todayStart) && !endDay.isBefore(todayStart);
+    final bool isPast = endDay.isBefore(today);
+    final bool isToday = !startDay.isAfter(today) && !isPast;
+    final int daysLeft = startDay.difference(today).inDays;
 
     // 현재 집계 주기 밖의 휴가는 이번 연차가 아니므로 따로 표시
     final resetDate = ref.read(leaveStateProvider)?.resetDate;
     String? cycleBadge;
     if (resetDate != null) {
       final cycle = currentPeriod(resetDate);
-      if (eventDay.isBefore(cycle.start)) {
+      if (startDay.isBefore(cycle.start)) {
         cycleBadge = "이전 주기 연차";
-      } else if (eventDay.isAfter(cycle.end)) {
+      } else if (startDay.isAfter(cycle.end)) {
         cycleBadge = "다음 주기 연차";
       }
     }
-    final bool isOtherCycle = cycleBadge != null;
-    // 시작일까지 남은 일수 (아직 지나지 않은 일정에만 날짜 옆에 표시)
-    final int daysLeft = eventDay.difference(todayStart).inDays;
-    final bool isUpcoming = daysLeft > 0;
 
-    String dateStr = "${startDate.year}.${startDate.month.toString().padLeft(2, '0')}.${startDate.day.toString().padLeft(2, '0')}";
+    final color = isPast ? AppPalette.past : AppPalette.ink;
+    final small = TextStyle(fontSize: 13, color: isPast ? AppPalette.past : AppPalette.sub);
+    final notes = [
+      if (endDay != startDay) "${endDay.month}.${endDay.day} ${_weekday(endDay)}요일까지",
+      if (daysLeft > 0) "$daysLeft일 뒤",
+      if (isPast) "${today.difference(endDay).inDays}일 전",
+    ].join(", ");
 
-    // 시작일과 종료일이 '다른 날'일 때만 범위(~)를 표시
-    if (endDate != null && !DateUtils.isSameDay(startDate, endDate)) {
-      dateStr += " ~ ${endDate.month.toString().padLeft(2, '0')}.${endDate.day.toString().padLeft(2, '0')}";
-    }
+    Widget tag(String text, Color bg, Color fg) => Container(
+          margin: const EdgeInsets.only(left: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(5)),
+          child: Text(text, style: TextStyle(fontSize: 12, color: fg, fontWeight: FontWeight.w600)),
+        );
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: isPast ? 0 : 2,
-      color: isOtherCycle
-          ? AppPalette.accentLight
-          : isPast
-              ? const Color(0xFFF1F1F1)
-              : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: isToday
-            ? const BorderSide(color: AppPalette.brand, width: 2.0)
-            : isOtherCycle
-                ? BorderSide(color: AppPalette.accent.withValues(alpha: 0.4), width: 1.0)
-                : BorderSide.none,
-      ),
-      child: ListTile(
+    return Material(
+      color: isPast ? AppPalette.pastBackground : Colors.transparent,
+      child: InkWell(
         // 탭: 구글 캘린더에서 바로 열기 (수정/삭제), 길게 누르기: 메모/장소 등 상세 보기
         onTap: () => _openEventInGoogleCalendar(event['id']),
-        onLongPress: () => showLeaveDetailSheet(
-          context,
-          event: event,
-          onOpenCalendar: () => _openEventInGoogleCalendar(event['id']),
-        ),
-        leading: CircleAvatar(
-          backgroundColor: isOtherCycle
-              ? AppPalette.accent.withValues(alpha: 0.15)
-              : isPast
-                  ? Colors.grey[300]
-                  : AppPalette.brandLight,
-          child: Icon(
-            isOtherCycle ? Icons.history : Icons.beach_access,
-            color: isOtherCycle
-                ? AppPalette.accent
-                : isPast
-                    ? Colors.grey[600]
-                    : AppPalette.brand,
+        onLongPress: () => _showDetail(event),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppPalette.line))),
+          child: Row(
+            children: [
+              SizedBox(
+                width: MediaQuery.textScalerOf(context).scale(84),
+                child: Text.rich(
+                  TextSpan(
+                    text: "${start.month}.${start.day}",
+                    style: TextStyle(fontFamily: AppPalette.display, fontSize: 24, color: color),
+                    children: [TextSpan(text: " ${_weekday(start)}", style: const TextStyle(fontSize: 15))],
+                  ),
+                  maxLines: 1,
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            event['title'],
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: color),
+                          ),
+                        ),
+                        if (isToday) tag("오늘", AppPalette.sand, AppPalette.ink),
+                        if (cycleBadge != null) tag(cycleBadge, AppPalette.accentLight, AppPalette.accent),
+                      ],
+                    ),
+                    if (notes.isNotEmpty) Text(notes, style: small),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                "${_fmtNum((event['deduction'] ?? 0.0) as double)}개",
+                style: TextStyle(fontFamily: AppPalette.display, fontSize: 20, color: color),
+              ),
+            ],
           ),
-        ),
-        title: Row(
-          children: [
-            Expanded( // 제목이 길 경우 대비
-              child: Text(
-                  event['title'],
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: isPast ? Colors.grey[600] : Colors.black87,
-                  )
-              ),
-            ),
-            if (isToday) ...[
-              const SizedBox(width: 8),
-              const Badge(
-                label: Text("오늘", style: TextStyle(fontSize: 10, color: Colors.white)),
-                backgroundColor: AppPalette.brand,
-              ),
-            ],
-            if (cycleBadge != null) ...[
-              const SizedBox(width: 8),
-              Badge(
-                label: Text(cycleBadge, style: const TextStyle(fontSize: 10, color: Colors.white)),
-                backgroundColor: AppPalette.accent,
-              ),
-            ],
-          ],
-        ),
-        subtitle: Text(
-          isUpcoming ? "$dateStr (D-$daysLeft일)" : dateStr,
-          style: TextStyle(color: isPast ? Colors.grey[500] : Colors.black54),
-        ),
-        trailing: Text(
-            "-${event['deduction']}개",
-            style: TextStyle(
-                color: isOtherCycle
-                    ? AppPalette.accent.withValues(alpha: 0.6)
-                    : isPast
-                        ? Colors.grey[400]
-                        : AppPalette.accent,
-                fontWeight: FontWeight.bold,
-                fontSize: 16
-            )
         ),
       ),
     );
   }
+
+  String _weekday(DateTime d) => const ['월', '화', '수', '목', '금', '토', '일'][d.weekday - 1];
 
   /// 휴가 등록 시트에서 기간/종류/제목/장소/메모를 입력받아 앱에서 바로 캘린더에 등록
   Future<void> _showAddLeaveSheet() async {
@@ -887,7 +880,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         SnackBar(
           content: Text("등록 실패: 캘린더 쓰기 권한을 확인해 주세요.\n$e"),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppPalette.accent,
         ),
       );
     } finally {

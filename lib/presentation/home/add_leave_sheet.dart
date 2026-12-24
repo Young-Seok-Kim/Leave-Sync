@@ -120,14 +120,14 @@ class _AddLeaveSheetState extends State<_AddLeaveSheet> {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: AppPalette.line, borderRadius: BorderRadius.circular(2)),
               ),
             ),
             const SizedBox(height: 16),
-            const Text("휴가 등록", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const Text("휴가 등록", style: TextStyle(fontFamily: AppPalette.display, fontSize: 26)),
             const SizedBox(height: 4),
             const Text("구글 캘린더에 바로 등록됩니다. 주말과 공휴일은 자동 제외됩니다.",
-                style: TextStyle(fontSize: 12, color: Colors.grey)),
+                style: TextStyle(fontSize: 12, color: AppPalette.sub)),
             const SizedBox(height: 20),
 
             // 기간
@@ -136,7 +136,7 @@ class _AddLeaveSheetState extends State<_AddLeaveSheet> {
                 _label("기간"),
                 const Spacer(),
                 Text(
-                  _dayCount == 1 ? _fmt(_start) : "${_fmt(_start)} ~ ${_fmt(_end)}  ·  $_dayCount일",
+                  _dayCount == 1 ? _fmt(_start) : "${_fmt(_start)} ~ ${_fmt(_end)}, $_dayCount일",
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _brand),
                 ),
               ],
@@ -165,10 +165,10 @@ class _AddLeaveSheetState extends State<_AddLeaveSheet> {
                   selected: selected,
                   selectedColor: AppPalette.brandLight,
                   labelStyle: TextStyle(
-                    color: selected ? _brand : Colors.black87,
+                    color: selected ? _brand : AppPalette.ink,
                     fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                   ),
-                  side: BorderSide(color: selected ? _brand : Colors.grey.shade300),
+                  side: BorderSide(color: selected ? _brand : AppPalette.line),
                   showCheckmark: false,
                   onSelected: (_) => _selectType(t),
                 );
@@ -249,7 +249,7 @@ class _AddLeaveSheetState extends State<_AddLeaveSheet> {
 
   Widget _label(String text) => Text(
         text,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.blueGrey),
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppPalette.ink),
       );
 
   InputDecoration _inputDecoration({
@@ -266,7 +266,7 @@ class _AddLeaveSheetState extends State<_AddLeaveSheet> {
       helperMaxLines: 2,
       errorText: errorText,
       errorMaxLines: 2,
-      prefixIcon: Icon(icon, size: 20, color: Colors.grey),
+      prefixIcon: Icon(icon, size: 20, color: AppPalette.sub),
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),

@@ -39,15 +39,7 @@ class MyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final userSetting = ref.watch(leaveStateProvider);
     return MaterialApp(
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppPalette.brand,
-          primary: AppPalette.brand,
-          secondary: AppPalette.accent,
-        ),
-        scaffoldBackgroundColor: AppPalette.background,
-      ),
+      theme: AppPalette.theme(),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
