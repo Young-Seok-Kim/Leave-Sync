@@ -85,7 +85,7 @@ class _DragRangeCalendarState extends State<DragRangeCalendar> {
               child: Text(
                 "${_visibleMonth.year}년 ${_visibleMonth.month}월",
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontFamily: AppPalette.display, fontSize: 20),
               ),
             ),
             IconButton(
@@ -99,7 +99,7 @@ class _DragRangeCalendarState extends State<DragRangeCalendar> {
         Row(
           children: List.generate(7, (i) {
             const names = ['일', '월', '화', '수', '목', '금', '토'];
-            final color = i == 0 ? Colors.redAccent : (i == 6 ? Colors.blueAccent : Colors.grey);
+            final color = i == 0 ? AppPalette.accent : (i == 6 ? AppPalette.saturday : AppPalette.sub);
             return Expanded(
               child: Center(
                 child: Text(names[i], style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600)),
@@ -170,8 +170,8 @@ class _DragRangeCalendarState extends State<DragRangeCalendar> {
         ),
         const SizedBox(height: 4),
         const Text(
-          "탭: 하루 선택 · 누른 채 끌기: 기간 선택",
-          style: TextStyle(fontSize: 11, color: Colors.grey),
+          "하루는 탭, 여러 날은 누른 채 끌어서 고르세요",
+          style: TextStyle(fontSize: 11, color: AppPalette.sub),
         ),
       ],
     );
@@ -190,11 +190,11 @@ class _DragRangeCalendarState extends State<DragRangeCalendar> {
     if (isStart || isEnd) {
       textColor = Colors.white;
     } else if (col == 0) {
-      textColor = Colors.redAccent;
+      textColor = AppPalette.accent;
     } else if (col == 6) {
-      textColor = Colors.blueAccent;
+      textColor = AppPalette.saturday;
     } else {
-      textColor = Colors.black87;
+      textColor = AppPalette.ink;
     }
 
     return Stack(

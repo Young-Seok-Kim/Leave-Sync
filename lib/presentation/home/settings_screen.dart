@@ -142,7 +142,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("취소")),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text("로그아웃", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+            child: const Text("로그아웃", style: TextStyle(color: AppPalette.accent, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -165,7 +165,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text("취소")),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text("그래도 로그아웃", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+              child: const Text("그래도 로그아웃", style: TextStyle(color: AppPalette.accent, fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -213,7 +213,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text("설정", style: TextStyle(fontWeight: FontWeight.bold)), elevation: 0),
+      appBar: AppBar(title: const Text("설정"), elevation: 0),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
@@ -230,7 +230,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     : "오른쪽 아이콘을 눌러 입사일로 자동 계산",
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.auto_awesome, color: AppPalette.accent),
+                  icon: const Icon(Icons.auto_awesome, color: AppPalette.brand),
                   tooltip: "입사일로 자동 계산",
                   onPressed: _pickEntryDate,
                 ),
@@ -242,7 +242,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text("연차 초기화 날짜"),
               subtitle: Text("${_selectedDate.year}.${_selectedDate.month}.${_selectedDate.day}"),
               trailing: const Icon(Icons.calendar_month),
-              shape: RoundedRectangleBorder(side: BorderSide(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(12)),
+              contentPadding: EdgeInsets.zero,
               onTap: () async {
                 final picked = await showDatePicker(
                   context: context,
@@ -254,17 +254,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               },
             ),
 
-            const SizedBox(height: 32),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Divider()),
             _sectionTitle("휴가를 읽어올 캘린더"),
             const SizedBox(height: 4),
             const Text(
               "선택한 캘린더의 일정 중 '연차/반차/반반차'가 포함된 제목만 집계합니다.",
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(fontSize: 12, color: AppPalette.sub),
             ),
             const SizedBox(height: 12),
             _buildCalendarSection(),
 
-            const SizedBox(height: 32),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Divider()),
             _sectionTitle("알림"),
             const SizedBox(height: 12),
             SwitchListTile(
@@ -274,10 +274,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               secondary: const Icon(Icons.notifications_active_outlined, color: _brand),
               title: const Text("연차 소멸 알림"),
               subtitle: const Text("초기화일 30일·7일·1일 전에 남은 연차를 알려드립니다", style: TextStyle(fontSize: 12)),
-              shape: RoundedRectangleBorder(side: BorderSide(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(12)),
+              contentPadding: EdgeInsets.zero,
             ),
 
-            const SizedBox(height: 32),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Divider()),
             _sectionTitle("기타"),
             const SizedBox(height: 12),
             _menuTile(
@@ -289,7 +289,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SizedBox(height: 8),
             _menuTile(
               icon: Icons.logout,
-              iconColor: Colors.redAccent,
+              iconColor: AppPalette.accent,
               title: "구글 계정 로그아웃",
               subtitle: "다른 계정으로 바꾸거나 연결을 해제합니다",
               onTap: _confirmLogout,
@@ -317,7 +317,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _sectionTitle(String text) => Text(
         text,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.blueGrey),
+        style: const TextStyle(fontFamily: AppPalette.display, fontSize: 20, color: AppPalette.ink),
       );
 
   Widget _menuTile({
@@ -331,8 +331,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       leading: Icon(icon, color: iconColor ?? _brand),
       title: Text(title),
       subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-      trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
-      shape: RoundedRectangleBorder(side: BorderSide(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(12)),
+      trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: AppPalette.sub),
+      contentPadding: EdgeInsets.zero,
       onTap: onTap,
     );
   }
@@ -342,14 +342,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade300),
+          border: Border.all(color: AppPalette.line),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           children: [
-            const Icon(Icons.info_outline, color: Colors.grey, size: 20),
+            const Icon(Icons.info_outline, color: AppPalette.sub, size: 20),
             const SizedBox(width: 8),
-            Expanded(child: Text(_calendarError!, style: const TextStyle(color: Colors.grey))),
+            Expanded(child: Text(_calendarError!, style: const TextStyle(color: AppPalette.sub))),
             TextButton(onPressed: _loadCalendars, child: const Text("재시도")),
           ],
         ),
@@ -362,15 +362,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       );
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
+    return Column(
         children: [
           for (final c in _calendars!)
             CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
               value: _selectedCalendarIds.contains(c.id),
               activeColor: _brand,
               title: Text(c.name, overflow: TextOverflow.ellipsis),
@@ -394,7 +390,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               },
             ),
         ],
-      ),
     );
   }
 }

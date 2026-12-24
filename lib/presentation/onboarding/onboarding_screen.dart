@@ -209,13 +209,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             const SizedBox(height: 24),
             const Text("연차매니저",
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                style: TextStyle(fontFamily: AppPalette.display, fontSize: 34)),
             const SizedBox(height: 8),
             const Text(
               "구글 캘린더로 연차를 관리합니다.",
               textAlign: TextAlign.center,
               style:
-                  TextStyle(fontSize: 13, color: Colors.black54, height: 1.5),
+                  TextStyle(fontSize: 13, color: AppPalette.sub, height: 1.5),
             ),
             const SizedBox(height: 40),
             _GoogleSignInButton(
@@ -236,13 +236,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("처음 오셨네요! 👋\n정보를 입력하면 자동으로 계산됩니다.",
+          const Text("입사일을 고르면\n연차를 계산해 드려요",
               style: TextStyle(
-                  fontSize: 22, fontWeight: FontWeight.bold, height: 1.4)),
+                  fontFamily: AppPalette.display, fontSize: 30, height: 1.25)),
           if (_email != null) ...[
             const SizedBox(height: 8),
             Text("$_email 계정에 저장된 설정이 없어 새로 설정합니다.",
-                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                style: const TextStyle(fontSize: 12, color: AppPalette.sub)),
           ],
           const SizedBox(height: 32),
 
@@ -250,7 +250,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Colors.blueGrey)),
+                  color: AppPalette.ink)),
           const SizedBox(height: 12),
           _buildSelectionTile(
             title: "입사일",
@@ -268,7 +268,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Colors.blueGrey)),
+                  color: AppPalette.ink)),
           const SizedBox(height: 12),
           // ★ 수정 가능하도록 다시 TextField를 사용한 Tile로 변경
           _buildEditableResultTile(),
@@ -279,14 +279,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Colors.blueGrey)),
+                  color: AppPalette.ink)),
           const SizedBox(height: 12),
           _buildSelectionTile(
             title: "연차 초기화 날짜",
             subtitle:
                 "${_resetDate.year}.${_resetDate.month}.${_resetDate.day}",
             icon: Icons.calendar_today,
-            iconColor: const Color(0xFFFFB74D),
+            iconColor: AppPalette.brand,
             onTap: () async {
               final picked = await showDatePicker(
                 context: context,
@@ -335,20 +335,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: isCalculated ? AppPalette.brandLight : Colors.grey.shade100,
+        color: isCalculated ? AppPalette.brandLight : AppPalette.background,
         border: Border.all(
             color:
-                isCalculated ? AppPalette.brandLighter : Colors.grey.shade300,
+                isCalculated ? AppPalette.brandLighter : AppPalette.line,
             width: 1.5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
           CircleAvatar(
-              backgroundColor: AppPalette.accent.withOpacity(0.1),
+              backgroundColor: Colors.white,
               radius: 24,
               child: const Icon(Icons.beach_access_outlined,
-                  color: AppPalette.accent)),
+                  color: AppPalette.brand)),
           const SizedBox(width: 16),
           Expanded(
             child: TextField(
@@ -356,12 +356,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               decoration: const InputDecoration(
                 labelText: "총 연차 개수",
                 border: InputBorder.none,
-                labelStyle: TextStyle(fontSize: 14, color: Colors.grey),
+                labelStyle: TextStyle(fontSize: 14, color: AppPalette.sub),
               ),
               style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: AppPalette.accent),
+                  color: AppPalette.ink),
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
             ),
@@ -385,7 +385,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(color: AppPalette.line),
             borderRadius: BorderRadius.circular(12)),
         child: Row(
           children: [
@@ -403,11 +403,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 const SizedBox(height: 4),
                 Text(subtitle,
                     style:
-                        const TextStyle(fontSize: 14, color: Colors.black87)),
+                        const TextStyle(fontSize: 14, color: AppPalette.ink)),
               ],
             ),
             const Spacer(),
-            const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
+            const Icon(Icons.arrow_forward_ios, color: AppPalette.sub, size: 16),
           ],
         ),
       ),

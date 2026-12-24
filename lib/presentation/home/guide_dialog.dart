@@ -17,14 +17,12 @@ class GuideCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.calendar_month, color: AppPalette.brand, size: 48),
-          const SizedBox(height: 16),
-          const Text("💡 구글 캘린더 연동 안내", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const Text("구글 캘린더 연동 안내", style: TextStyle(fontFamily: AppPalette.display, fontSize: 24)),
           const SizedBox(height: 12),
           const Text(
             "본 앱은 구글 캘린더의 일정을 자동으로 읽어옵니다.\n아래 '연차 등록' 버튼으로 등록하거나,\n캘린더에 직접 아래 규칙으로 일정을 추가하세요.",
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black87, height: 1.5),
+            style: TextStyle(color: AppPalette.ink, height: 1.5),
           ),
           const SizedBox(height: 24),
           _row(context, "제목에 '연차' 포함 시", "1.0개 차감"),
@@ -33,7 +31,7 @@ class GuideCard extends StatelessWidget {
           const SizedBox(height: 8),
           const Text(
             "주말과 공휴일은 자동으로 제외됩니다.",
-            style: TextStyle(fontSize: 12, color: Colors.grey),
+            style: TextStyle(fontSize: 12, color: AppPalette.sub),
           ),
           const SizedBox(height: 24),
           SizedBox(
